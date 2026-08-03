@@ -1,0 +1,13 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+twilio==9.7.2
+python-multipart==0.0.20
+python-dotenv==1.0.1
+websockets==15.0.1
+
+# LLM SDKs — imported lazily by brain.py / realtime_openai.py.
+# Unpinned so you get a recent release that supports the current model IDs
+# (claude-opus-5 / output_config for Anthropic; the Realtime API for OpenAI).
+anthropic
+openai

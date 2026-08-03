@@ -1,0 +1,84 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  Clinivoice — PRODUCTION stack (standalone; do not combine with docker-compose.yml).
+#
+#    docker compose -f docker-compose.prod.yml up -d --build
+#
+#  vs the dev docker-compose.yml, this stack:
+#   - runs the backend with ENVIRONMENT=production (fail-fast config, no demo seed,
+#     schema managed by Alembic migrations run in the entrypoint),
+#   - does NOT publish app ports on the host — only Caddy is public (80/443),
+#   - terminates TLS + proxies HTTP/WebSocket to backend and voice via Caddy
+#     (automatic HTTPS from Let's Encrypt for real domains),
+#   - keeps Postgres internal (no host port).
+#
+#  Required in .env: ENVIRONMENT=production, a strong JWT_SECRET, POSTGRES_PASSWORD,
+#  CORS_ORIGINS (explicit), APP_DOMAIN, VOICE_DOMAIN, ANTHROPIC_API_KEY, CLINIC_API_KEY.
+#  See PRODUCTION.md.
+# ─────────────────────────────────────────────────────────────────────────────
+name: clinivoice
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-clinivoice}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-clinivoice}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-clinivoice}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-clinivoice}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-clinivoice}
+      WEB_CONCURRENCY: "1"
+      RUN_MIGRATIONS: "1"
+    expose:
+      - "8000"          # internal only — reached by Caddy over the compose network
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./secrets:/app/secrets:ro
+
+  voice:
+    build: ./voice
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      BACKEND_URL: http://backend:8000
+    expose:
+      - "5050"
+    depends_on:
+      - backend
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in .env}
+      VOICE_DOMAIN: ${VOICE_DOMAIN:?set VOICE_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - backend
+      - voice
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

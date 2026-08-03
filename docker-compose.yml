@@ -1,0 +1,120 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  MediReception AI — self-hosted stack (deploy on Proxmox)
+#
+#  DEFAULT (no profile) starts the working app — this is Phase 1/2 + Live Console,
+#  no telephony needed (simulate calls via the dashboard or POST /api/v1/calls):
+#      docker compose up -d --build
+#
+#  OPTIONAL profiles turn on the rest as you build it out:
+#      docker compose --profile ai       up -d      # + Ollama (local LLM)
+#      docker compose --profile storage  up -d      # + MinIO (recording storage)
+#      docker compose --profile voice    up -d      # + Asterisk + voice agent (Pipecat)
+#      docker compose --profile full     up -d      # everything
+#
+#  Profiles compose, e.g.:  docker compose --profile ai --profile storage up -d
+# ─────────────────────────────────────────────────────────────────────────────
+name: medireception
+
+services:
+  # ---- Database (always on) ----
+  db:
+    image: postgres:16-alpine
+    container_name: medireception-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-medireception}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medireception}
+      POSTGRES_DB: ${POSTGRES_DB:-medireception}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-medireception}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---- Backend API + dashboard (always on) ----
+  backend:
+    build: ./backend
+    container_name: medireception-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Override so the container reaches Postgres by service name.
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-medireception}:${POSTGRES_PASSWORD:-medireception}@db:5432/${POSTGRES_DB:-medireception}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./secrets:/app/secrets:ro
+
+  # ---- Local LLM (profile: ai) ----
+  # After first start, pull a model:
+  #   docker compose exec ollama ollama pull qwen2.5:7b
+  ollama:
+    image: ollama/ollama:latest
+    container_name: medireception-ollama
+    restart: unless-stopped
+    profiles: ["ai", "full"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    # Uncomment to pass through an NVIDIA GPU (needs nvidia-container-toolkit):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # ---- Object storage for call recordings (profile: storage) ----
+  minio:
+    image: minio/minio:latest
+    container_name: medireception-minio
+    restart: unless-stopped
+    profiles: ["storage", "full"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-medireception}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-medireception-secret}
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # web console
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # (Telephony is handled by Twilio, not a self-hosted PBX — see voice/README.md.
+  #  The old Asterisk service was removed when we moved to Twilio.)
+
+  # ---- Voice agent (Twilio) (profile: voice) ----
+  # Twilio phone front door: turn-based Claude (<Gather>/<Say>) now, OpenAI Realtime
+  # (Media Streams) later. Point your Twilio number's webhook at this service's
+  # public URL — see voice/README.md. Needs CLINIC_API_KEY + ANTHROPIC_API_KEY in .env.
+  voice-agent:
+    build: ./voice
+    container_name: medireception-voice-agent
+    restart: unless-stopped
+    profiles: ["voice", "full"]
+    env_file:
+      - .env
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "5050:5050"
+    depends_on:
+      - backend
+
+volumes:
+  postgres-data:
+  ollama-models:
+  minio-data:

@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>Clinivoice</title>
+<style>
+  :root{
+    --bg:#eef2f7;--surface:#fff;--surface2:#f6f9fc;--border:#e2e8f1;--text:#0f1b2d;--muted:#5b6b7f;--faint:#8595a8;
+    --brand:#4f46e5;--brand2:#6366f1;--brand-soft:#ecebfb;--em:#dc2626;--em-bg:#fef2f2;--green:#059669;--green-bg:#e7f6f0;
+    --amber:#b45309;--amber-bg:#fdf4e7;--blue:#2563eb;--shadow:0 1px 2px rgba(16,27,45,.06),0 6px 20px rgba(16,27,45,.06);--radius:14px;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#0a0f1a;--surface:#131c2b;--surface2:#0f1826;--border:#20304a;--text:#e7eef7;--muted:#93a4b8;--faint:#63748b;
+    --brand:#818cf8;--brand2:#a5b4fc;--brand-soft:#1b2440;--em:#f87171;--em-bg:#2a1616;--green:#34d399;--green-bg:#0f2a20;
+    --amber:#fbbf24;--amber-bg:#2a2010;--blue:#60a5fa;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3);}}
+  *{box-sizing:border-box}html,body{margin:0}
+  body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--brand)}.hidden{display:none!important}
+
+  /* login */
+  .login{min-height:100vh;display:grid;place-items:center;padding:20px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:30px;width:100%;max-width:380px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(140deg,var(--brand),var(--brand2));display:grid;place-items:center;box-shadow:0 3px 10px color-mix(in srgb,var(--brand) 45%,transparent)}
+  .brand h1{font-size:19px;margin:0;letter-spacing:-.3px}.brand h1 b{color:var(--brand)}
+  .sub{color:var(--muted);font-size:13.5px;margin:6px 0 22px}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 5px}
+  input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);font-size:14px;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
+  .btn{padding:11px 16px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:650;font-size:14px;cursor:pointer}
+  .btn:hover{filter:brightness(1.06)}.btn.full{width:100%;margin-top:20px}
+  .btn.sm{padding:7px 12px;font-size:13px}
+  .btn.ghost{background:var(--surface);color:var(--muted);border:1px solid var(--border)}
+  .btn.ghost:hover{color:var(--text);border-color:var(--brand);filter:none}
+  .err{color:var(--em);font-size:13px;margin-top:12px;min-height:18px}
+  .hint{margin-top:18px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;font-size:12.5px;color:var(--faint)}
+
+  /* shell */
+  header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+  .bar{max-width:1200px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:12px}
+  .bar .brand h1{font-size:17px}
+  .clinic{color:var(--muted);font-size:13.5px;padding-left:13px;border-left:1px solid var(--border)}.clinic b{color:var(--text)}
+  .spacer{flex:1}.who{color:var(--faint);font-size:12.5px}
+  nav{max-width:1200px;margin:0 auto;padding:0 20px;display:flex;gap:4px}
+  nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:11px 14px;cursor:pointer;font-size:14px;font-weight:550}
+  nav button:hover{color:var(--text)}
+  nav button.active{color:var(--brand);border-bottom-color:var(--brand)}
+  main{max-width:1200px;margin:0 auto;padding:22px 20px 70px}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:22px}
+  .tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .tile .accent{position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand)}
+  .tile.em .accent{background:var(--em)}.tile.gr .accent{background:var(--green)}.tile.bl .accent{background:var(--blue)}
+  .tile .n{font-size:25px;font-weight:700;letter-spacing:-.5px}
+  .tile.em .n{color:var(--em)}.tile.gr .n{color:var(--green)}.tile.bl .n{color:var(--blue)}
+  .tile .l{color:var(--muted);font-size:12px;margin-top:2px}
+
+  .toolbar{display:flex;gap:10px;margin-bottom:14px;align-items:center}
+  .search{flex:1;position:relative}.search input{padding-left:34px}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--faint)}
+  h2{font-size:15px;margin:0 0 12px;color:var(--muted)}
+
+  table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  th,td{text-align:left;padding:12px 14px;font-size:13.5px;border-bottom:1px solid var(--border);vertical-align:middle}
+  th{background:var(--surface2);color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  tr:last-child td{border-bottom:0}
+  tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface2)}
+  tr.em{background:var(--em-bg)}tr.em:hover{background:var(--em-bg);filter:brightness(.99)}
+  .pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--border);color:var(--muted);background:var(--surface2);text-transform:capitalize}
+  .pill.em{color:#fff;background:var(--em);border-color:var(--em)}
+  .pill.rt{color:var(--brand);background:var(--brand-soft);border-color:transparent}
+  .pill.confirmed,.pill.booked,.pill.completed{color:var(--green);background:var(--green-bg);border-color:transparent}
+  .pill.requested{color:var(--amber);background:var(--amber-bg);border-color:transparent}
+  .pill.cancelled,.pill.no_show{color:var(--muted)}
+  .tel{color:var(--text);text-decoration:none;font-variant-numeric:tabular-nums}
+  .muted{color:var(--muted)}.empty{padding:40px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--border);border-radius:var(--radius)}
+  .daygroup{margin:6px 0 4px;font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.04em}
+
+  /* drawer */
+  .overlay{position:fixed;inset:0;background:rgba(6,12,22,.45);opacity:0;pointer-events:none;transition:.2s;z-index:40}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,94vw);background:var(--surface);border-left:1px solid var(--border);box-shadow:-8px 0 30px rgba(0,0,0,.18);transform:translateX(100%);transition:.22s;z-index:41;overflow-y:auto}
+  .drawer.show{transform:translateX(0)}
+  .dhead{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);padding:16px 20px;display:flex;align-items:center;gap:10px}
+  .dhead h3{margin:0;font-size:16px}.dbody{padding:18px 20px}
+  .x{margin-left:auto;border:1px solid var(--border);background:var(--surface);color:var(--muted);width:30px;height:30px;border-radius:8px;cursor:pointer}
+  .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:13.5px;margin:2px 0 14px}
+  .kv .k{color:var(--faint)}
+  .block{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13.5px;white-space:pre-wrap;margin-bottom:14px}
+  .section-t{font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 8px}
+  .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .row > *{margin:0}.row label{margin:0;white-space:nowrap}
+  .mini{font-size:12.5px;color:var(--muted);padding:8px 10px;border:1px solid var(--border);border-radius:9px;margin-bottom:6px}
+
+  /* live console */
+  .livebadge{display:inline-block;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--em);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;vertical-align:middle}
+  .livegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  .livecard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:15px 16px;border-top:3px solid var(--brand)}
+  .livehead{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+  .livehead b{font-size:15px}
+  .pulse{width:9px;height:9px;border-radius:50%;background:var(--em);box-shadow:0 0 0 0 color-mix(in srgb,var(--em) 60%,transparent);animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--em) 55%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .state{margin-left:auto;font-size:11.5px;font-weight:650;padding:3px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);color:var(--muted)}
+  .state.ringing{color:var(--amber);background:var(--amber-bg);border-color:transparent}
+  .state.ai_talking{color:var(--brand);background:var(--brand-soft);border-color:transparent}
+  .state.listening{color:var(--green);background:var(--green-bg);border-color:transparent}
+  .state.processing{color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);border-color:transparent}
+  .livetrans{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;height:120px;overflow-y:auto;white-space:pre-wrap;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .livefields{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}
+  .livefields span i{color:var(--faint);font-style:normal;margin-right:3px}
+  /* web call */
+  .wcwrap{max-width:620px;margin:0 auto}
+  .wccard{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:28px;text-align:center}
+  .wcorb{width:92px;height:92px;border-radius:50%;margin:4px auto 16px;background:linear-gradient(140deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;box-shadow:0 6px 22px color-mix(in srgb,var(--brand) 42%,transparent)}
+  .wcorb.listening{background:linear-gradient(140deg,var(--green),#0ea371)}
+  .wcorb.processing{background:linear-gradient(140deg,var(--blue),#3b82f6)}
+  .wcorb.speaking{animation:orb 1.3s infinite}
+  @keyframes orb{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+  .wcstatus{font-weight:650;font-size:16px}
+  .wcsub{color:var(--muted);font-size:13.5px;margin:2px 0 18px}
+  .wctrans{text-align:left;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;height:170px;overflow-y:auto;font-size:13.5px;white-space:pre-wrap;line-height:1.55}
+  .wcinterim{min-height:18px;color:var(--faint);font-style:italic;font-size:13px;text-align:left;margin:6px 2px 10px}
+  .wcfields{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px;margin:10px 0 16px;min-height:20px}
+  .wcfields span i{color:var(--faint);font-style:normal;margin-right:3px}
+  .wcrow{display:flex;gap:8px}.wcrow input{flex:1}
+  .btn.danger{background:var(--em)}.btn.big{padding:14px 22px;font-size:16px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:60;box-shadow:var(--shadow)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:860px){.stats{grid-template-columns:repeat(2,1fr)}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="login">
+  <form class="card" id="loginForm">
+    <div class="brand"><span class="mark">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/><path d="M8 11h2l1-2 2 4 1-2h2"/></svg>
+    </span><h1>clini<b>voice</b></h1></div>
+    <p class="sub">AI virtual receptionist — clinic dashboard</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" value="admin@smile.clinic" />
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" value="changeme123" />
+    <button class="btn full" type="submit">Sign in</button>
+    <div class="err" id="loginErr"></div>
+    <div class="hint">Demo login is prefilled. Change it via <code>DEMO_USER_*</code> in <code>.env</code>.</div>
+  </form>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <header>
+    <div class="bar">
+      <div class="brand"><span class="mark">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/><path d="M8 11h2l1-2 2 4 1-2h2"/></svg>
+      </span><h1>clini<b>voice</b></h1></div>
+      <span class="clinic" id="clinicName"></span>
+      <span class="spacer"></span>
+      <span class="who" id="who"></span>
+      <button class="btn ghost sm" id="logout">Sign out</button>
+    </div>
+    <nav id="nav">
+      <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="webcall">Web Call</button>
+      <button data-view="live">Live <span id="liveBadge" class="livebadge hidden">0</span></button>
+      <button data-view="calls">Calls</button>
+      <button data-view="patients">Patients</button>
+      <button data-view="appointments">Appointments</button>
+    </nav>
+  </header>
+  <main>
+    <section id="view-dashboard"></section>
+    <section id="view-webcall" class="hidden"></section>
+    <section id="view-live" class="hidden"></section>
+    <section id="view-calls" class="hidden"></section>
+    <section id="view-patients" class="hidden"></section>
+    <section id="view-appointments" class="hidden"></section>
+  </main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer">
+  <div class="dhead"><h3 id="drawerTitle"></h3><button class="x" id="drawerClose">✕</button></div>
+  <div class="dbody" id="drawerBody"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=(s)=>document.querySelector(s);
+const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOKEN=localStorage.getItem('cv-token')||'', USER=null, DOCTORS=[], VIEW='dashboard', LIVE={}, WS=null;
+const CALL_STATUSES=['completed','contacted','booked','callback','closed'];
+const APPT_STATUSES=['requested','confirmed','cancelled','completed','no_show'];
+
+function authHeaders(){return TOKEN?{'Authorization':'Bearer '+TOKEN}:{}}
+async function api(path,opts={}){
+  const r=await fetch(path,{...opts,headers:{'content-type':'application/json',...authHeaders(),...(opts.headers||{})}});
+  if(r.status===401){logout();throw new Error('unauthorized');}
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.status===204?null:r.json();
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+const relTime=(iso)=>{const d=new Date(iso);if(isNaN(d))return'';const s=(Date.now()-d)/1000;
+  if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';
+  return d.toLocaleDateString(undefined,{day:'numeric',month:'short'});};
+const fmtDT=(iso)=>{if(!iso)return'';const d=new Date(iso);return isNaN(d)?'':d.toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});};
+const docName=(id)=>{const d=DOCTORS.find(x=>x.id===id);return d?d.name:'';};
+
+// ---- login ----
+$('#loginForm').addEventListener('submit',async(e)=>{
+  e.preventDefault();$('#loginErr').textContent='';
+  try{
+    const res=await fetch('/api/v1/auth/login',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({email:$('#email').value,password:$('#password').value})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok||!data.access_token){$('#loginErr').textContent='Invalid email or password';return;}
+    TOKEN=data.access_token;USER=data.user;localStorage.setItem('cv-token',TOKEN);enterApp();
+  }catch{$('#loginErr').textContent='Could not sign in';}
+});
+function logout(){TOKEN='';USER=null;LIVE={};if(WS){try{WS.close()}catch{}WS=null;}localStorage.removeItem('cv-token');$('#app').classList.add('hidden');$('#login').classList.remove('hidden');}
+$('#logout').onclick=logout;
+
+async function enterApp(){
+  $('#login').classList.add('hidden');$('#app').classList.remove('hidden');
+  try{ if(!USER) USER=await api('/api/v1/auth/me'); }catch{return;}
+  $('#who').textContent=USER.email;
+  $('#clinicName').innerHTML='Reception &middot; <b>'+esc(USER.clinic_name||'Clinic')+'</b>';
+  try{ DOCTORS=await api('/api/v1/doctors'); }catch{ DOCTORS=[]; }
+  connectWS();
+  switchView('dashboard');
+}
+
+// ---- live websocket ----
+function connectWS(){
+  if(WS){try{WS.close()}catch{}}
+  const proto=location.protocol==='https:'?'wss':'ws';
+  WS=new WebSocket(`${proto}://${location.host}/ws/live?token=${encodeURIComponent(TOKEN)}`);
+  WS.onmessage=(e)=>{try{handleLive(JSON.parse(e.data));}catch{}};
+  WS.onclose=()=>{WS=null;if(TOKEN&&!$('#app').classList.contains('hidden'))setTimeout(connectWS,3000);};
+}
+function handleLive(m){
+  if(m.type==='snapshot'){LIVE={};(m.calls||[]).forEach(c=>LIVE[c.live_id]=c);}
+  else if(m.type==='call.start'||m.type==='call.update'){LIVE[m.call.live_id]=m.call;}
+  else if(m.type==='call.end'){delete LIVE[m.live_id];toast('Call completed — saved to Calls');if(VIEW==='dashboard'||VIEW==='calls')refreshCurrent();}
+  updateLiveBadge();
+  if(VIEW==='live')renderLiveView();
+}
+function updateLiveBadge(){const n=Object.keys(LIVE).length;const b=$('#liveBadge');if(!b)return;b.textContent=n;b.classList.toggle('hidden',n===0);}
+
+// ---- nav / router ----
+$('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+function switchView(v){
+  VIEW=v;
+  $('#nav').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  ['dashboard','webcall','live','calls','patients','appointments'].forEach(x=>$('#view-'+x).classList.toggle('hidden',x!==v));
+  ({dashboard:renderDashboard,webcall:renderWebCallView,live:renderLiveView,calls:renderCallsView,patients:renderPatientsView,appointments:renderAppointmentsView}[v])();
+}
+
+// ================= WEB CALL (browser voice, no phone number) =================
+let WC={};
+function guessIntent(t){t=(t||'').toLowerCase();
+  if(/\b(book|appointment|schedule|see the|check[- ]?up)\b/.test(t))return'appointment_booking';
+  if(/\bcancel/.test(t))return'cancellation';if(/\breschedul/.test(t))return'reschedule';
+  if(/\bprescription|repeat|medication\b/.test(t))return'prescription';
+  if(/\bemergency|urgent|pain|bleeding|swelling\b/.test(t))return'emergency';
+  return'enquiry';}
+function guessUrgency(t){return /\b(emergency|urgent|severe|bleeding|swelling|chest pain|can'?t breathe|unbearable)\b/i.test(t||'')?'emergency':'routine';}
+
+function renderWebCallView(){
+  if(WC.liveId&&!WC.completed){renderWebCallActive();updateWCUI();}
+  else renderWebCallIdle();
+}
+function renderWebCallIdle(){
+  $('#view-webcall').innerHTML=`<div class="wcwrap"><div class="wccard">
+    <div class="wcorb"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10a7 7 0 0 1-14 0"/><path d="M12 17v4"/></svg></div>
+    <div class="wcstatus">Talk to the AI receptionist</div>
+    <div class="wcsub">No phone number needed — this runs in your browser. Best in Chrome, and allow the microphone when asked. You can also type answers.</div>
+    <button class="btn big" id="wcStart">Start call</button>
+  </div></div>`;
+  $('#wcStart').onclick=runWebCall;
+}
+function renderWebCallActive(){
+  $('#view-webcall').innerHTML=`<div class="wcwrap"><div class="wccard">
+    <div class="wcorb" id="wcOrb"></div>
+    <div class="wcstatus" id="wcStatus">Connecting…</div>
+    <div class="wcsub">Clinivoice virtual receptionist</div>
+    <div class="wctrans" id="wcTrans"></div>
+    <div class="wcinterim" id="wcInterim"></div>
+    <div class="wcfields" id="wcFields"></div>
+    <div class="wcrow"><input id="wcText" placeholder="or type your answer and press Enter…" autocomplete="off"/>
+      <button class="btn" id="wcSend">Send</button>
+      <button class="btn danger" id="wcEnd">End</button></div>
+  </div></div>`;
+  const submit=()=>{const v=$('#wcText').value.trim();if(v&&WC.resolve){$('#wcText').value='';WC.resolve(v);}};
+  $('#wcSend').onclick=submit;
+  $('#wcText').onkeydown=(e)=>{if(e.key==='Enter')submit();};
+  $('#wcEnd').onclick=endWebCall;
+}
+function updateWCUI(){
+  const orb=document.getElementById('wcOrb');if(!orb)return;
+  const map={ai_talking:['speaking','Speaking…'],listening:['listening','Listening…'],processing:['processing','Processing…']};
+  const [cls,label]=map[WC.state]||['','Connecting…'];
+  orb.className='wcorb '+cls;document.getElementById('wcStatus').textContent=label;
+  const tr=document.getElementById('wcTrans');tr.textContent=WC.transcript||'';tr.scrollTop=tr.scrollHeight;
+  const ex=WC.extracted||{};
+  const f=Object.entries({Name:ex.name,Reason:ex.reason,Phone:ex.phone,Preferred:ex.preferred_time,Urgency:ex.urgency}).filter(([k,v])=>v);
+  document.getElementById('wcFields').innerHTML=f.map(([k,v])=>`<span><i>${k}</i>${esc(v)}</span>`).join('');
+}
+function setInterim(t){const el=document.getElementById('wcInterim');if(el)el.textContent=t?('… '+t):'';}
+function pushWC(){updateWCUI();if(WC.liveId)api('/api/v1/webcall/'+WC.liveId,{method:'POST',body:JSON.stringify({state:WC.state,transcript:WC.transcript,extracted:WC.extracted})}).catch(()=>{});}
+
+function speak(text){
+  WC.state='ai_talking';WC.transcript+='AI: '+text+'\n';pushWC();
+  return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res();}};
+    const t=setTimeout(fin,Math.min(6500,1300+text.length*55));
+    try{if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-IE';u.onend=()=>{clearTimeout(t);fin();};u.onerror=()=>{clearTimeout(t);fin();};speechSynthesis.speak(u);}}catch{}});
+}
+function wcStopRec(){try{if(WC.rec)WC.rec.stop();}catch{}WC.rec=null;setInterim('');}
+function listen(){
+  WC.state='listening';pushWC();
+  return new Promise(res=>{let done=false;const fin=(t)=>{if(done)return;done=true;wcStopRec();WC.resolve=null;res((t||'').trim());};
+    WC.resolve=fin;
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(SR){try{const r=new SR();WC.rec=r;r.lang='en-IE';r.interimResults=true;r.maxAlternatives=1;r.continuous=false;
+      r.onresult=(e)=>{const last=e.results[e.results.length-1];const txt=last[0].transcript;if(last.isFinal)fin(txt);else setInterim(txt);};
+      r.onerror=()=>{};r.onend=()=>{};r.start();}catch{}}
+  });
+}
+async function ask(q){await speak(q);const a=await listen();if(WC.ended)throw'ended';WC.state='processing';WC.transcript+='Caller: '+a+'\n';pushWC();return a;}
+
+async function runWebCall(){
+  WC={liveId:null,state:'ai_talking',transcript:'',extracted:{},data:{},ended:false,completed:false,rec:null,resolve:null};
+  renderWebCallActive();updateWCUI();
+  try{
+    const s=await api('/api/v1/webcall/start',{method:'POST',body:JSON.stringify({caller:{}})});
+    WC.liveId=s.live_id;
+    const clinic=USER.clinic_name||'the clinic';
+    await speak(`Hello, thank you for calling ${clinic}. I'm the virtual receptionist.`);
+    const name=await ask("May I take your name, please?");
+    WC.extracted.name=name;WC.data.name=name;pushWC();
+    const reason=await ask(`Thanks ${name.split(' ')[0]||name}. What's the reason for your call today?`);
+    WC.extracted.reason=reason;WC.extracted.intent=guessIntent(reason);WC.extracted.urgency=guessUrgency(reason);WC.data.reason=reason;pushWC();
+    const phone=await ask("What's the best phone number to reach you on?");
+    WC.extracted.phone=phone;WC.data.phone=phone;pushWC();
+    const pref=await ask("And when would you prefer to come in?");
+    WC.extracted.preferred_time=pref;WC.data.pref=pref;pushWC();
+    await speak(`Perfect, thank you ${name.split(' ')[0]||name}. Our team will call you back on ${phone} to confirm. Goodbye!`);
+    await doComplete();
+  }catch(e){ if(WC.liveId)await doComplete(); }
+}
+async function doComplete(){
+  if(WC.completed)return;WC.completed=true;wcStopRec();try{speechSynthesis.cancel();}catch{}
+  const d=WC.data||{},ex=WC.extracted||{};
+  const ingest={call_id:'web',caller:{name:d.name||ex.name||'',phone:d.phone||ex.phone||'',email:''},
+    patient:{existing:false,dob:''},intent:ex.intent||'enquiry',urgency:ex.urgency||'routine',
+    preferred_time:d.pref||ex.preferred_time||'',summary:d.reason||('Web call'+(d.name?' from '+d.name:'')),
+    transcript:WC.transcript,status:'completed'};
+  try{await api('/api/v1/webcall/'+WC.liveId+'/complete',{method:'POST',body:JSON.stringify(ingest)});toast('Call saved to Calls');}
+  catch{toast('Could not save the call');}
+  if(VIEW==='webcall')renderWebCallIdle();
+}
+function endWebCall(){WC.ended=true;if(WC.resolve)WC.resolve('');wcStopRec();try{speechSynthesis.cancel();}catch{}doComplete();}
+
+// ================= LIVE CONSOLE =================
+function renderLiveView(){
+  const calls=Object.values(LIVE);
+  const head=`<div class="toolbar"><h2 style="flex:1;margin:0">Live calls (${calls.length})</h2>
+    <button class="btn sm" id="simBtn">＋ Simulate incoming call</button></div>`;
+  const body=calls.length
+    ? `<div class="livegrid">${calls.map(liveCard).join('')}</div>`
+    : `<div class="empty">No calls in progress.<br>Click “Simulate incoming call” to watch the console handle one live.</div>`;
+  $('#view-live').innerHTML=head+body;
+  $('#simBtn').onclick=async()=>{try{await api('/api/v1/live/simulate',{method:'POST'});toast('Incoming call…');}catch{toast('Could not start simulation');}};
+  $('#view-live').querySelectorAll('.livetrans').forEach(el=>el.scrollTop=el.scrollHeight);
+}
+const STATE_LABEL={ringing:'Ringing',ai_talking:'AI talking',listening:'Listening',processing:'Processing'};
+function liveCard(c){
+  const ex=c.extracted||{};
+  const fields=Object.entries({Name:ex.name||c.caller_name,Phone:ex.phone||c.caller_phone,Intent:ex.intent,Preferred:ex.preferred_time,Urgency:ex.urgency}).filter(([k,v])=>v);
+  return `<div class="livecard">
+    <div class="livehead"><span class="pulse"></span><b>${esc(ex.name||c.caller_name||'Incoming call')}</b><span class="state ${esc(c.state)}">${esc(STATE_LABEL[c.state]||c.state)}</span></div>
+    <div class="livetrans">${esc(c.transcript||'…')}</div>
+    <div class="livefields">${fields.length?fields.map(([k,v])=>`<span><i>${k}</i>${esc(v)}</span>`).join(''):'<span class="muted">Extracting details…</span>'}</div>
+  </div>`;
+}
+
+// ---- drawer ----
+function openDrawer(title,html){$('#drawerTitle').innerHTML=title;$('#drawerBody').innerHTML=html;$('#overlay').classList.add('show');$('#drawer').classList.add('show');}
+function closeDrawer(){$('#overlay').classList.remove('show');$('#drawer').classList.remove('show');}
+$('#overlay').onclick=closeDrawer;$('#drawerClose').onclick=closeDrawer;
+
+// ================= DASHBOARD =================
+async function renderDashboard(){
+  let stats={},calls={calls:[]};
+  try{[stats,calls]=await Promise.all([api('/api/v1/stats/today'),api('/api/v1/calls?limit=8')]);}catch{return;}
+  const tiles=[
+    {n:stats.calls_today,l:'Calls today',c:''},{n:stats.emergency_today,l:'Emergency today',c:'em'},
+    {n:stats.appointments_today,l:'Appointments today',c:'bl'},{n:stats.booked_today,l:'Booked today',c:'gr'},
+    {n:stats.new_patients_today,l:'New patients',c:''},{n:stats.total_calls,l:'Total calls',c:''},
+  ];
+  $('#view-dashboard').innerHTML=`
+    <section class="stats">${tiles.map(t=>`<div class="tile ${t.c}"><span class="accent"></span><div class="n">${t.n??0}</div><div class="l">${t.l}</div></div>`).join('')}</section>
+    <h2>Recent calls</h2>${callsTable(calls.calls)}`;
+  wireCallRows($('#view-dashboard'));
+}
+
+// ================= CALLS =================
+let CALLS=[];
+async function renderCallsView(){
+  try{CALLS=(await api('/api/v1/calls?limit=200')).calls;}catch{return;}
+  $('#view-calls').innerHTML=`
+    <div class="toolbar"><div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="callSearch" type="search" placeholder="Search name, phone, reason…"/></div>
+      <button class="btn ghost sm" id="callRefresh">Refresh</button></div>
+    <div id="callsWrap">${callsTable(CALLS)}</div>`;
+  wireCallRows($('#view-calls'));
+  $('#callSearch').oninput=(e)=>{const q=e.target.value.toLowerCase();
+    const f=CALLS.filter(c=>[c.caller_name,c.caller_phone,c.summary,c.intent].join(' ').toLowerCase().includes(q));
+    $('#callsWrap').innerHTML=callsTable(f);wireCallRows($('#view-calls'));};
+  $('#callRefresh').onclick=renderCallsView;
+}
+function callsTable(rows){
+  if(!rows||!rows.length)return `<div class="empty">No calls yet. Post one to <code>/api/v1/calls</code> and it appears here.</div>`;
+  return `<table><thead><tr><th>When</th><th>Patient</th><th>Phone</th><th>Intent</th><th>Urgency</th><th class="hide-sm">Summary</th><th>Status</th></tr></thead>
+  <tbody>${rows.map(c=>{const emg=(c.urgency||'').toLowerCase()==='emergency';const tel=(c.caller_phone||'').replace(/[^+\d]/g,'');
+    return `<tr class="${emg?'em':''}" data-call="${c.id}">
+      <td class="muted">${esc(relTime(c.created_at))}</td>
+      <td><b>${esc(c.caller_name)||'<span class="muted">(no name)</span>'}</b>${c.existing_patient?' <span class="pill">Existing</span>':''}</td>
+      <td>${tel?`<a class="tel" href="tel:${esc(tel)}" onclick="event.stopPropagation()">${esc(c.caller_phone)}</a>`:'<span class="muted">—</span>'}</td>
+      <td>${esc(c.intent)||'<span class="muted">—</span>'}</td>
+      <td><span class="pill ${emg?'em':'rt'}">${esc(c.urgency||'routine')}</span></td>
+      <td class="hide-sm muted">${esc(c.summary)||''}</td>
+      <td><span class="pill ${esc((c.status||'').toLowerCase())}">${esc(c.status)}</span></td>
+    </tr>`;}).join('')}</tbody></table>`;
+}
+function wireCallRows(root){root.querySelectorAll('tr[data-call]').forEach(tr=>tr.onclick=()=>openCall(tr.dataset.call));}
+
+async function openCall(id){
+  let c;try{c=await api('/api/v1/calls/'+id);}catch{return;}
+  const emg=(c.urgency||'').toLowerCase()==='emergency';
+  const docOpts=['<option value="">— doctor —</option>'].concat(DOCTORS.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`)).join('');
+  const stOpts=[...new Set([(c.status||''),...CALL_STATUSES])].filter(Boolean).map(s=>`<option ${s===c.status?'selected':''}>${esc(s)}</option>`).join('');
+  openDrawer(`Call &middot; ${esc(c.caller_name)||'Unknown'}`,`
+    <div class="kv">
+      <span class="k">When</span><span>${esc(fmtDT(c.created_at))}</span>
+      <span class="k">Phone</span><span>${esc(c.caller_phone)||'—'}</span>
+      <span class="k">Patient</span><span>${c.existing_patient?'Existing':'New'}${c.dob?' &middot; DOB '+esc(c.dob):''}</span>
+      <span class="k">Intent</span><span>${esc(c.intent)||'—'}</span>
+      <span class="k">Urgency</span><span><span class="pill ${emg?'em':'rt'}">${esc(c.urgency||'routine')}</span></span>
+      <span class="k">Doctor</span><span>${esc(c.doctor)||'—'}</span>
+      <span class="k">Preferred</span><span>${esc(c.preferred_time)||'—'}</span>
+    </div>
+    ${c.summary?`<div class="section-t">Summary</div><div class="block">${esc(c.summary)}</div>`:''}
+    ${c.transcript?`<div class="section-t">Transcript</div><div class="block">${esc(c.transcript)}</div>`:''}
+    ${c.recording_url?`<div style="margin-bottom:14px"><a href="${esc(c.recording_url)}" target="_blank" rel="noopener">Recording ↗</a></div>`:''}
+
+    <div class="section-t">Workflow</div>
+    <div class="row"><label>Status</label><select id="cStatus">${stOpts}</select></div>
+    <div class="row"><label>Assign</label><input id="cAssign" value="${esc(c.assigned_to||'')}" placeholder="e.g. Reception A"/>
+      <button class="btn sm" id="cSave">Save</button></div>
+
+    <div class="section-t">Book appointment</div>
+    <div class="row"><label>Doctor</label><select id="aDoctor">${docOpts}</select></div>
+    <div class="row"><label>When</label><input id="aWhen" type="datetime-local"/></div>
+    <div class="row"><label>Note</label><input id="aNotes" placeholder="Optional"/></div>
+    <button class="btn full" id="aBook">Book appointment from this call</button>
+  `);
+  $('#cSave').onclick=async()=>{
+    try{await api('/api/v1/calls/'+id,{method:'PATCH',body:JSON.stringify({status:$('#cStatus').value,assigned_to:$('#cAssign').value})});
+      toast('Call updated');refreshCurrent();}catch{toast('Save failed');}
+  };
+  $('#aBook').onclick=async()=>{
+    const body={call_id:id,doctor_id:$('#aDoctor').value||null,notes:$('#aNotes').value};
+    if($('#aWhen').value)body.scheduled_for=$('#aWhen').value;
+    try{await api('/api/v1/appointments',{method:'POST',body:JSON.stringify(body)});
+      toast('Appointment booked');closeDrawer();switchView('appointments');}catch{toast('Booking failed');}
+  };
+}
+
+// ================= PATIENTS =================
+async function renderPatientsView(){
+  let data={patients:[]};try{data=await api('/api/v1/patients?limit=300');}catch{return;}
+  const P=data.patients;
+  $('#view-patients').innerHTML=`
+    <div class="toolbar"><div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="patSearch" type="search" placeholder="Search name or phone…"/></div></div>
+    <div id="patWrap">${patientsTable(P)}</div>`;
+  wirePatientRows();
+  $('#patSearch').oninput=(e)=>{const q=e.target.value.toLowerCase();
+    $('#patWrap').innerHTML=patientsTable(P.filter(p=>[p.name,p.phone].join(' ').toLowerCase().includes(q)));wirePatientRows();};
+}
+function patientsTable(rows){
+  if(!rows.length)return `<div class="empty">No patients yet. They're created automatically from calls.</div>`;
+  return `<table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>DOB</th><th>Type</th></tr></thead>
+  <tbody>${rows.map(p=>`<tr data-pat="${p.id}">
+    <td><b>${esc(p.name)||'<span class="muted">(no name)</span>'}</b></td><td>${esc(p.phone)||'—'}</td>
+    <td class="muted">${esc(p.email)||'—'}</td><td class="muted">${esc(p.dob)||'—'}</td>
+    <td>${p.existing?'<span class="pill">Existing</span>':'<span class="pill">New</span>'}</td></tr>`).join('')}</tbody></table>`;
+}
+function wirePatientRows(){document.querySelectorAll('tr[data-pat]').forEach(tr=>tr.onclick=()=>openPatient(tr.dataset.pat));}
+async function openPatient(id){
+  let d;try{d=await api('/api/v1/patients/'+id);}catch{return;}
+  const p=d.patient;
+  openDrawer(`Patient &middot; ${esc(p.name)||'Unknown'}`,`
+    <div class="kv">
+      <span class="k">Phone</span><span>${esc(p.phone)||'—'}</span>
+      <span class="k">Email</span><span>${esc(p.email)||'—'}</span>
+      <span class="k">DOB</span><span>${esc(p.dob)||'—'}</span>
+      <span class="k">Type</span><span>${p.existing?'Existing':'New'}</span>
+    </div>
+    <div class="section-t">Call history (${d.calls.length})</div>
+    ${d.calls.length?d.calls.map(c=>`<div class="mini"><b>${esc(relTime(c.created_at))}</b> · ${esc(c.intent||'call')} · <span class="pill ${(c.urgency||'').toLowerCase()==='emergency'?'em':'rt'}">${esc(c.urgency)}</span><br>${esc(c.summary||'')}</div>`).join(''):'<div class="muted">None</div>'}
+    <div class="section-t">Appointments (${d.appointments.length})</div>
+    ${d.appointments.length?d.appointments.map(a=>`<div class="mini"><span class="pill ${esc(a.status)}">${esc(a.status)}</span> ${esc(a.scheduled_for?fmtDT(a.scheduled_for):(a.preferred_time||'time TBD'))} ${a.doctor_id?'· '+esc(docName(a.doctor_id)):''}<br>${esc(a.reason||'')}</div>`).join(''):'<div class="muted">None</div>'}
+  `);
+}
+
+// ================= APPOINTMENTS =================
+async function renderAppointmentsView(){
+  let data={appointments:[]};try{data=await api('/api/v1/appointments?limit=300');}catch{return;}
+  const A=data.appointments;
+  $('#view-appointments').innerHTML=`<h2>Appointments (${A.length})</h2>${apptTable(A)}`;
+  A.forEach(a=>{const sel=document.getElementById('st_'+a.id);if(sel)sel.onchange=async()=>{
+    try{await api('/api/v1/appointments/'+a.id,{method:'PATCH',body:JSON.stringify({status:sel.value})});toast('Updated');renderAppointmentsView();}catch{toast('Failed');}};});
+}
+function apptTable(rows){
+  if(!rows.length)return `<div class="empty">No appointments yet. Open a call and click “Book appointment”.</div>`;
+  return `<table><thead><tr><th>When</th><th>Patient</th><th>Phone</th><th>Doctor</th><th class="hide-sm">Reason</th><th>Status</th></tr></thead>
+  <tbody>${rows.map(a=>`<tr>
+    <td>${a.scheduled_for?esc(fmtDT(a.scheduled_for)):`<span class="muted">${esc(a.preferred_time)||'TBD'}</span>`}</td>
+    <td><b>${esc(a.patient_name)||'—'}</b></td><td>${esc(a.patient_phone)||'—'}</td>
+    <td>${esc(docName(a.doctor_id))||'<span class="muted">—</span>'}</td>
+    <td class="hide-sm muted">${esc(a.reason)||''}</td>
+    <td><select id="st_${a.id}" class="pill">${APPT_STATUSES.map(s=>`<option ${s===a.status?'selected':''}>${s}</option>`).join('')}</select></td>
+  </tr>`).join('')}</tbody></table>`;
+}
+
+function refreshCurrent(){({dashboard:renderDashboard,calls:renderCallsView,patients:renderPatientsView,appointments:renderAppointmentsView}[VIEW])();}
+setInterval(()=>{if(TOKEN&&!$('#app').classList.contains('hidden')&&VIEW==='dashboard')renderDashboard();},15000);
+
+if(TOKEN){enterApp();}
+</script>
+</body>
+</html>

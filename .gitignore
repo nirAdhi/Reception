@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.key
+*.pem
+google-service-account*.json
+
+# Data / local
+*.sqlite
+*.sqlite3
+*.db
+storage/
+postgres-data/
+
+# Node / Next.js (frontend)
+node_modules/
+frontend/.next/
+frontend/out/
+
+# Logs
+*.log
+logs/

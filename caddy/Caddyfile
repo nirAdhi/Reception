@@ -1,0 +1,17 @@
+# Caddy reverse proxy for the production stack.
+# Automatic HTTPS (Let's Encrypt) for the domains below — point their DNS A/AAAA
+# records at this host first. Caddy proxies HTTP and WebSocket transparently, so
+# the dashboard live console (/ws/live) and the OpenAI Realtime media stream
+# (/media-stream) work without extra config.
+#
+# Domains come from the APP_DOMAIN / VOICE_DOMAIN env vars (set in .env).
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy backend:8000
+}
+
+{$VOICE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy voice:5050
+}
